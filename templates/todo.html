@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Your ToDo List</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <!-- marked.js CDN for markdown rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h2>Welcome, {{ session['username'] }}</h2>
+
+        <form action="/add" method="POST">
+            <input type="text" name="task" placeholder="New Task" required autocomplete="off" />
+            <button type="submit">Add</button>
+        </form>
+
+        <ul>
+            {% for task in tasks %}
+            <li>
+                {{ task.task }}
+                <form action="/delete/{{ task._id }}" method="POST" style="margin:0;">
+                    <button type="submit">Delete</button>
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+
+        <button onclick="suggestTask()">Suggest a Task (AI)</button>
+        <button class="clear-btn" onclick="clearSuggestion()" style="display:none;" id="clearBtn">Clear Suggestion</button>
+        
+        <div id="suggestion" style="display:none;"></div>
+
+        <a href="/logout">Logout</a>
+    </div>
+
+    <script>
+        async function suggestTask() {
+            const suggestionBox = document.getElementById("suggestion");
+            const clearBtn = document.getElementById("clearBtn");
+            suggestionBox.style.display = "block";
+            clearBtn.style.display = "inline-block";
+            suggestionBox.innerHTML = "<em>🤖 Thinking...</em>";
+
+            try {
+                const response = await fetch("/suggest");
+                const data = await response.json();
+
+                // Convert markdown content to HTML and inject
+                suggestionBox.innerHTML = marked.parse(data.suggestion);
+            } catch (err) {
+                suggestionBox.innerHTML = "<strong>❌ Failed to get suggestion.</strong>";
+            }
+        }
+
+        function clearSuggestion() {
+            const suggestionBox = document.getElementById("suggestion");
+            const clearBtn = document.getElementById("clearBtn");
+            suggestionBox.style.display = "none";
+            suggestionBox.innerHTML = "";
+            clearBtn.style.display = "none";
+        }
+    </script>
+</body>
+</html>
